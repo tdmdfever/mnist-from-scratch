@@ -6,17 +6,9 @@ from torch import nn
 
 from src.data import load_train, one_hot
 from src.mlp import forward, backward, init_params
-from src.torch_mlp import DigitClassifier
+from src.torch_mlp import DigitClassifier, load_numpy_params
 
 FINAL_MLP_DIR = Path(__file__).resolve().parent.parent / "results" / "final_mlp"
-
-
-def load_numpy_params(model, params):
-    with torch.no_grad():
-        model.hidden.weight.copy_(torch.from_numpy(params["W1"].T))
-        model.hidden.bias.copy_(torch.from_numpy(params["b1"].reshape(-1)))
-        model.out.weight.copy_(torch.from_numpy(params["W2"].T))
-        model.out.bias.copy_(torch.from_numpy(params["b2"].reshape(-1)))
 
 
 def test_outputs_match():
@@ -48,8 +40,8 @@ def test_gradients_match():
 
     _, cache = forward(X_small_batch, params)
     grads = backward(params, cache, Y_small_batch)
-    cel = nn.CrossEntropyLoss()
-    loss = cel(model(torch.from_numpy(X_small_batch)), labels)
+    loss_fn = nn.CrossEntropyLoss()
+    loss = loss_fn(model(torch.from_numpy(X_small_batch)), labels)
     loss.backward()
 
     torch.testing.assert_close(model.hidden.weight.grad, torch.from_numpy(grads["W1"].T))
