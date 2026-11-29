@@ -111,8 +111,23 @@ where $\theta$ is all the network's weights, $L_B$ is the loss on one mini-batch
 ## Limitations
 - Plain stochastic gradient descent: no momentum, schedule, regularization, or augmentation
 - Trained on 37,000 images with remaining 5,000 left for validation, not all 42,000
-- CPU and NumPy only (by design)
+- CPU and NumPy only (by design; the PyTorch port below is an optional comparison)
 - **Context**: a well-tuned MLP on MNIST typically reaches ~98%; convolutional networks reach above 99%.
+
+## PyTorch Port
+- **What it is:** Same architecture, initialization, batch order, and float64, on CPU, with autograd instead of my hand-derived backward pass.
+- **Tests:** Two:
+  - Test that forward pass softmax matches NumPy model on 100 images (with the same final model parameters)
+  - Test that autograd and hand-derived gradients match on 100 images (after one forward pass with the same initial parameters)
+- **Result:** Final validation accuracy 0.9738; accuracy identical to NumPy model every epoch. Training loss differs by at most 1.1 × 10⁻⁸ (epoch 1) and 1.4 × 10⁻¹² at the end, entirely from the 10⁻¹² that the NumPy loss adds inside the log.
+- **How to run:**
+  - Run on Python 3.12, NumPy 2.5.5, pandas 3.1.1, and torch 2.15.0
+    After the setup in [How to run](#how-to-run)
+    ```bash
+    pip install -r requirements-torch.txt
+    python -m src.torch_train --lr 0.3
+    ```
+    Writes `runs/<timestamp>_torch_mlp/` with `config.json`, `history.json`, and `model.pt`.
 
 ## How to run
 
@@ -169,28 +184,34 @@ Results are identical on the same machine; on others, the last digits may differ
 ## Project structure
 
 ```text
+mnist-from-scratch/
 ├── src/
 │   ├── data.py                   loading, scaling, train/validation split, one-hot
 │   ├── softmax.py                softmax regression (baseline)
 │   ├── mlp.py                    two-layer network: init, forward, backward
 │   ├── train.py                  training loop, run records, Kaggle submission
 │   ├── plot_lr_sweep.py          the sweep's figures
-│   └── export_weights.py         exporting trained model to JSON
+│   ├── export_weights.py         exporting trained model to JSON
+│   ├── torch_mlp.py              PyTorch port
+│   └── torch_train.py            PyTorch port training loop and run records
 ├── tests/                        pytest suite
 │   ├── test_data.py
 │   ├── test_softmax.py
 │   ├── test_mlp.py
 │   ├── test_train.py
-│   └── test_export_weights.py
+│   ├── test_export_weights.py
+│   └── test_torch_port.py
 ├── data/                         not in the repo; put the Kaggle CSVs here
 ├── runs/                         not in the repo; created when you train
 ├── results/                      experiment results
 │   ├── final_mlp/                the trained model: config, history, weights
-│   └── lr_sweep/                 the raw numbers behind the figures
+│   ├── lr_sweep/                 the raw numbers behind the figures
+│   └── torch_mlp/                the PyTorch replica run: config, history, weights (model.pt)
 ├── figures/                      the figures in this README
 ├── docs/                         the by-hand derivations in this README
 ├── notebooks/                    scratch exploration; made sample-digits figure
 ├── requirements.txt
+├── requirements-torch.txt
 └── pytest.ini
 ```
 
